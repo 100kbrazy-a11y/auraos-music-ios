@@ -11,6 +11,7 @@ import { diag } from "./diag.js";
 import * as upd from "./update.js";
 import { DiskFile, dropPicked, initLibraryURL, songFileURLNow } from "./files.js";
 import { nc, symbolFor } from "./native-chrome.js";
+import { LANGS, setLang, currentLang, langName } from "./i18n.js";
 import { search as searchOnline, details as resultDetails, bestSongMatch, bestAlbumMatch, same } from "./lookup.js";
 
 const native = Capacitor.isNativePlatform();
@@ -44,6 +45,7 @@ const ICONS = {
   history: ["M12 21a9 9 0 1 0-8.5-6M3 9.5V15h5.5M12 7.5V12l3 2"], browse: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z"],
   chevron: ["M7 10l5 5 5-5"], logout: ["M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"],
   filter: ["M4 6h16M7 12h10M10 18h4"],
+  translate: ["M3 5.5h10M8 3.5v2M5 9c1.5 3 4 5 7 6M11.5 9c-1 3.5-3.5 6-7.5 7.5M13.5 21l4-10 4 10M15 17.5h5"],
   folder: ["M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"], select: ["M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 17l2 2 4-4"],
 };
 function icon(name, cls = "") {
@@ -978,6 +980,9 @@ function settingsModel(sizeText) {
   const missingGenres = [...lib.songs.values()].filter((x) => !genresOf(x).length).length;
   const eqVals = EQ_PRESETS[s.eq] || EQ_PRESETS.Flat;
   return [
+    { title: "Look & Feel", rows: [
+      { id: "language", type: "action", symbol: "character.bubble", title: "Language", detail: langName(), stay: true },
+    ] },
     { title: "Add Music", rows: [
       { id: "add", type: "action", symbol: "plus", title: "Songs from Files" },
       { id: "pack", type: "action", symbol: "shippingbox", title: "Music Pack" },
@@ -1023,7 +1028,8 @@ function applySetting(id, v) {
   lib.saveMeta();
 }
 async function settingAction(id) {
-  if (id === "add") pickSongs();
+  if (id === "language") languageMenu();
+  else if (id === "add") pickSongs();
   else if (id === "pack") pickPacks();
   else if (id === "link") addFromLink();
   else if (id === "ytsearch") push({ type: "ytsearch", q: "" });
@@ -1040,6 +1046,16 @@ async function settingAction(id) {
       nc.settings(settingsModel());
     }
   }
+}
+
+/** the language picker: every language is written in itself, so anyone can find theirs */
+function languageMenu(valEl) {
+  const cur = currentLang();
+  actionSheet(h("div", {}, h("div", { class: "t" }, "Language"), h("div", { class: "s" }, "Choose a language")),
+    LANGS.map((l) => ({
+      icon: "translate", label: l.code === cur ? "✓ " + l.name : l.name,
+      run: () => { lib.meta.settings.language = l.code; lib.saveMeta(); setLang(l.code); if (valEl) valEl.textContent = l.name; if (nc.on) nc.settings(settingsModel()); },
+    })));
 }
 
 function pageSettings() {
@@ -1107,7 +1123,9 @@ function pageSettings() {
   playGroup.append(item("folder", "Keep Media Bar Tucked", "Sideways: keep the media bar tucked under the tabs as just the album cover", () => {
     miniTuck.pin(!s.tuckPinned); pinSw.classList.toggle("on", !!s.tuckPinned);
   }, pinSw));
+  const langVal = h("span", { class: "val" }, langName());
   const look = h("div", { class: "group" }, h("h4", {}, "Look & Feel"),
+    item("translate", "Language", "", () => languageMenu(langVal), langVal),
     item("spark", "Motion Effects", "Sliding pages, glow, living background", () => {
       s.motion = !motion(); lib.saveMeta(); sw.classList.toggle("on", motion()); document.body.classList.toggle("nomotion", !motion());
     }, sw));
@@ -2971,6 +2989,7 @@ function back() {
 async function boot() {
   document.body.classList.toggle("nomotion", false);
   await lib.load();
+  setLang(lib.meta.settings.language || "");     // the language chosen in Settings, else the phone's
   document.body.classList.toggle("nomotion", !motion());
   persistStorage();
   buildTabs();

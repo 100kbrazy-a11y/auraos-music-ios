@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.2.0",
+    "name": "The Languages Update",
+    "date": "2026-11-28",
+    "notes": [
+      "Strata now speaks your phone's language: Español, Français, Deutsch, Português, Italiano, Русский, Türkçe, 日本語, 한국어 and 中文 (anything else stays English)",
+      "Settings › Look & Feel › Language (at the very top) lets you pick a language yourself, each one written in its own language. The tab names at the bottom switch the next time you open the app"
+    ]
+  },
+  {
     "version": "1.1.4",
     "name": "The Search Update",
     "date": "2026-11-18",

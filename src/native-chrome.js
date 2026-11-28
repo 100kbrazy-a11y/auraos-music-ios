@@ -3,6 +3,7 @@
 // it stays off and the web versions are used.
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { diag, timed } from "./diag.js";
+import { t, tr } from "./i18n.js";
 
 const NC = registerPlugin("NativeChrome");
 const SYMBOLS = { albums: "square.stack.fill", artists: "music.mic", songs: "music.note", playlists: "music.note.list", browse: "safari" };
@@ -12,7 +13,7 @@ export const nc = {
   last: {},
   async start(tabs, handlers) {
     if (Capacitor.getPlatform() !== "ios" || !Capacitor.isPluginAvailable("NativeChrome")) return false;
-    try { const r = await NC.start({ tabs: tabs.map((t) => ({ id: t.id, label: t.label, symbol: SYMBOLS[t.id] || "circle" })) }); diag.log(`iOS ${r?.ios} · native glass ${r?.glass ? "on" : "off (needs iOS 26)"}`); }
+    try { const r = await NC.start({ tabs: tabs.map((tb) => ({ id: tb.id, label: t(tb.label), symbol: SYMBOLS[tb.id] || "circle" })) }); diag.log(`iOS ${r?.ios} · native glass ${r?.glass ? "on" : "off (needs iOS 26)"}`); }
     catch (e) { console.warn("native chrome unavailable", e); return false; }
     NC.addListener("event", (e) => handlers[e.type]?.(e));
     this.on = true;
@@ -33,7 +34,7 @@ export const nc = {
     if (!head) return;
     const actions = [...head.querySelectorAll(":scope > button:not(.back)")].map((b) => ({
       symbol: SF[b.querySelector("svg[data-n]")?.dataset.n] || "circle",
-      label: b.querySelector("span")?.textContent || b.getAttribute("aria-label") || "",
+      label: t(b.querySelector("span")?.textContent || b.getAttribute("aria-label") || ""),
       text: b.classList.contains("hbtn"),
       prominent: b.classList.contains("hbtn") && !b.classList.contains("tonal"),
       on: b.classList.contains("on"),
@@ -45,7 +46,7 @@ export const nc = {
       const barBottom = (parseFloat(getComputedStyle(head).paddingTop) || 10) - 10 + 60;     // the glass bar: notch + 60
       textVisible = own.getBoundingClientRect().bottom < barBottom + 4;
     }
-    const m = { title: head.querySelector("h1")?.textContent || "", back: !!head.querySelector(".back"), scrolled: !!scrolled, actions, textVisible };
+    const m = { title: t(head.querySelector("h1")?.textContent || ""), back: !!head.querySelector(".back"), scrolled: !!scrolled, actions, textVisible };
     const key = JSON.stringify(m);
     if (key === this.lastHead) return;
     this.lastHead = key;
@@ -63,7 +64,7 @@ export const nc = {
   morphFrame(o) { if (this.on) NC.morphFrame(o).catch(() => {}); },
   morphEnd(keep) { if (this.on) return NC.morphEnd({ keep: !!keep }).catch(() => {}); },
   accentRgb() { return cssRgb(getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#f7a"); },
-  progressShow(title) { if (this.on) NC.progressShow({ title }).catch(() => {}); },
+  progressShow(title) { if (this.on) NC.progressShow({ title: t(title) }).catch(() => {}); },
   progressUpdate(o) { if (this.on) NC.progressUpdate(o).catch(() => {}); },
   progressHide() { if (this.on) NC.progressHide().catch(() => {}); },
   hide() { if (!this.on) return; this.last.visible = false; NC.update({ visible: false }).catch(() => {}); },
@@ -104,7 +105,7 @@ export const nc = {
     return (r?.files || []).map((f) => Object.assign(new DiskFile(Capacitor.convertFileSrc(f.path), f.size || 0, f.name, 0, f.size || 0, f.path), { picked: f.rel }));
   },
   async settings(sections, open) {
-    if (this.on) await NC.settings({ sections, open: !!open }).catch((e) => console.warn("settings", e));
+    if (this.on) await NC.settings({ sections: tr(sections), open: !!open }).catch((e) => console.warn("settings", e));
   },
   /** iPhone: pick music in the Files browser. Resolves to File objects (copies the picker made for us). */
   async pickAudio() {
@@ -138,14 +139,14 @@ export const nc = {
   },
   // ---- system menus and dialogs (glass on iOS 26)
   async actionSheet(title, message, items) {
-    const r = await NC.actionSheet({ title, message, items });
+    const r = await NC.actionSheet({ title: t(title), message: t(message), items: tr(items) });
     return r?.id ?? null;
   },
   async confirm(title, message, ok, destructive) {
-    return !!(await NC.confirm({ title, message, ok, destructive }))?.ok;
+    return !!(await NC.confirm({ title: t(title), message: t(message), ok: t(ok), destructive }))?.ok;
   },
   async prompt(title, message, value, ok) {
-    return (await NC.prompt({ title, message, value, ok }))?.value ?? null;
+    return (await NC.prompt({ title: t(title), message: t(message), value, ok: t(ok) }))?.value ?? null;
   },
 };
 
@@ -156,7 +157,7 @@ const SF = { play: "play.fill", pause: "pause.fill", next: "forward.fill", prev:
   playlist: "music.note.list", share: "square.and.arrow.up", trash: "trash", check: "checkmark", close: "xmark", eq: "slider.horizontal.3",
   pack: "shippingbox", playnext: "text.insert", addq: "text.append", image: "photo", info: "info.circle", spark: "sparkles", edit: "pencil",
   globe: "globe", history: "clock.arrow.circlepath", browse: "safari", chevron: "chevron.right", logout: "rectangle.portrait.and.arrow.right",
-  filter: "line.3.horizontal.decrease", folder: "folder", select: "checkmark.circle" };
+  filter: "line.3.horizontal.decrease", translate: "character.bubble", folder: "folder", select: "checkmark.circle" };
 export const sfSymbol = (name) => SF[name] || "circle";
 const SYM = { trash: "trash", delete: "trash", remove: "minus.circle", play: "play.fill", next: "text.insert", queue: "text.append",
   playlist: "music.note.list", add: "plus", heart: "heart", heartOn: "heart.fill", edit: "pencil", album: "square.stack", artist: "music.mic",
